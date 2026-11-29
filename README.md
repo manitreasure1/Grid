@@ -13,7 +13,7 @@ Grid::method(url, callback);
 ```php
 class User{
     public string $name;
-    puplic ?string $email;
+    public ?string $email;
 }
 Grid::post("/", function(User $user){
 });
@@ -30,7 +30,7 @@ Paramter name in the url `{}` are use for path request, if name exist in functio
 `DELETE` and `GET` forbids body
 ## Response and Execption
 ```txt
-Response::STATUS_CODE([BODY], DISPATCHER);
+Response::STATUS_CODE([BODY], DISPATCHER, HEADERS);
 ```
 The response `class` with `status code` and optional `dispatcher`
 ```php
@@ -67,7 +67,7 @@ int $status;
 ```php
 Grid::get("/{userId}", function(string $userId, string $level){
     if($level === "5"){
-        throw HTTPExecption::BadRequest(new ProblemDetail(...));
+        throw HTTPException::BadRequest(new ProblemDetail(...));
     }
 });
 ```
@@ -148,4 +148,77 @@ Logger->debug(...);
 $response = GridTest::post('/auth/login', ['email' => 'test@example.com'])
     ->assertStatus(200)
     ->assertJsonStructure(UserResponse::class);
+```
+
+
+
+## Docs
+
+### Attribute-Based Metadata
+
+
+```php
+API::get("/me",
+    #[Docs(
+        summary: "Get current user profile",
+        description: "Returns the authenticated user's profile and permissions.",
+        tags: ["Authentication"],
+        deprecated: false
+    )]
+    #[Auth]
+    #[Role("admin")]
+    function () {
+        return Response::OK();
+    }
+);
+```
+
+### DTO Property Attributes for Field Examples & Constraints
+
+```php
+class User {
+    #[Field(description: "Full legal name", example: "Ama Mensah")]
+    public string $name;
+
+    #[Field(format: "email", example: "ama@example.com")]
+    public ?string $email;
+
+    #[Sensitive]
+    public string password //prevent from being logged
+}
+
+```
+
+## Configuration
+
+```php
+Grid::configure(
+    appName: "Billing API",
+    version: "1.0.0",
+    debug: false,
+    maxBodySize: "2mb",
+    cors: new CorsPolicy(
+        origins: ["https://app.example.com"],
+        methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allowHeaders: ["Authorization", "Content-Type", "traceparent"],
+        exposeHeaders: ["traceparent", "X-Request-Id"],
+        credentials: true,
+        maxAge: 3600,
+    ),
+    tracing: new TracePolicy(
+        header: "traceparent",
+        generateIfMissing: true,
+        includeInProblemDetail: true, // automatically attaches trace_id to errors
+    )
+);
+
+```
+
+```txt
+headers: [
+            "X-Content-Type-Options" => "nosniff",
+            "X-Frame-Options" => "DENY",
+            "Referrer-Policy" => "no-referrer",
+            "Content-Security-Policy" => "default-src 'none'; frame-ancestors 'none'",
+        ],
 ```
